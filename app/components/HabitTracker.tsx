@@ -270,7 +270,36 @@ export default function HabitTracker() {
         <div className="space-y-5">
           <section className="rounded-3xl border border-border bg-card/72 p-5 shadow-[0_16px_45px_rgba(72,83,72,0.07)] backdrop-blur sm:p-6">
             <form onSubmit={addHabit} noValidate>
-              <label htmlFor="habit-name" className="text-sm font-semibold text-ink">
+              <label htmlFor="habit-category" className="text-sm font-semibold text-ink">
+                {copy.categoryLabel}
+              </label>
+              <select
+                id="habit-category"
+                value={selectedCategory}
+                onChange={(event) => {
+                  if (isCategoryId(event.target.value)) {
+                    setSelectedCategory(event.target.value);
+                  }
+                }}
+                className="mt-3 min-h-12 w-full rounded-xl border border-input bg-background px-4 text-base text-foreground outline-none transition focus:border-sage-500 focus:ring-4 focus:ring-sage-100"
+              >
+                <optgroup label={copy.mainCategories}>
+                  {PRIMARY_CATEGORY_IDS.map((categoryId) => (
+                    <option key={categoryId} value={categoryId}>
+                      {copy.categoryNames[categoryId]}
+                    </option>
+                  ))}
+                </optgroup>
+                <optgroup label={copy.moreCategories}>
+                  {SECONDARY_CATEGORY_IDS.map((categoryId) => (
+                    <option key={categoryId} value={categoryId}>
+                      {copy.categoryNames[categoryId]}
+                    </option>
+                  ))}
+                </optgroup>
+              </select>
+
+              <label htmlFor="habit-name" className="mt-6 block text-sm font-semibold text-ink">
                 {copy.addHabitLabel}
               </label>
               <div className="mt-3 flex flex-col gap-3 sm:flex-row">
@@ -300,70 +329,6 @@ export default function HabitTracker() {
                   {copy.validation}
                 </p>
               )}
-
-              <fieldset className="mt-6">
-                <legend className="text-sm font-semibold text-ink">
-                  {copy.categoryLabel}
-                </legend>
-                <p className="mb-2 mt-3 text-xs font-medium uppercase tracking-[0.12em] text-muted">
-                  {copy.mainCategories}
-                </p>
-                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-                  {PRIMARY_CATEGORY_IDS.map((categoryId) => {
-                    const Icon = CATEGORY_ICONS[categoryId];
-                    const isSelected = selectedCategory === categoryId;
-
-                    return (
-                      <button
-                        key={categoryId}
-                        type="button"
-                        onClick={() => setSelectedCategory(categoryId)}
-                        aria-pressed={isSelected}
-                        className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 text-left text-sm font-semibold outline-none transition focus-visible:ring-4 focus-visible:ring-sage-100 ${
-                          isSelected
-                            ? "border-sage-500 bg-sage-50 text-ink shadow-sm"
-                            : "border-border bg-background text-muted hover:border-sage-300 hover:text-ink"
-                        }`}
-                      >
-                        <span
-                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${CATEGORY_STYLES[categoryId]}`}
-                          aria-hidden="true"
-                        >
-                          <Icon size={16} strokeWidth={2} />
-                        </span>
-                        {copy.categoryNames[categoryId]}
-                      </button>
-                    );
-                  })}
-                </div>
-
-                <p className="mb-2 mt-4 text-xs font-medium uppercase tracking-[0.12em] text-muted">
-                  {copy.moreCategories}
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {SECONDARY_CATEGORY_IDS.map((categoryId) => {
-                    const Icon = CATEGORY_ICONS[categoryId];
-                    const isSelected = selectedCategory === categoryId;
-
-                    return (
-                      <button
-                        key={categoryId}
-                        type="button"
-                        onClick={() => setSelectedCategory(categoryId)}
-                        aria-pressed={isSelected}
-                        className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-medium outline-none transition focus-visible:ring-4 focus-visible:ring-sage-100 ${
-                          isSelected
-                            ? "border-sage-500 bg-sage-50 text-ink"
-                            : "border-border bg-background text-muted hover:border-sage-300 hover:text-ink"
-                        }`}
-                      >
-                        <Icon size={15} strokeWidth={2} aria-hidden="true" />
-                        {copy.categoryNames[categoryId]}
-                      </button>
-                    );
-                  })}
-                </div>
-              </fieldset>
             </form>
           </section>
 

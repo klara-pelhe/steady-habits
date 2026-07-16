@@ -452,7 +452,7 @@ export default function HabitTracker() {
                           className="peer sr-only"
                         />
                         <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-input bg-background text-xs text-transparent transition group-hover:border-sage-400 peer-checked:border-sage-600 peer-checked:bg-sage-600 peer-checked:text-background peer-focus-visible:ring-4 peer-focus-visible:ring-sage-200">
-                          ✓
+                          {"\u2713"}
                         </span>
                         <span
                           className={`min-w-0 flex-1 text-sm font-medium transition ${
@@ -476,7 +476,7 @@ export default function HabitTracker() {
                         aria-label={copy.deleteHabit(habit.name)}
                         className="shrink-0 rounded-full text-base text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                       >
-                        <span aria-hidden="true">×</span>
+                        <span aria-hidden="true">{"\u00d7"}</span>
                       </Button>
                     </div>
                   );

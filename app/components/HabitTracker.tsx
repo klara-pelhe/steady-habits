@@ -284,14 +284,37 @@ export default function HabitTracker() {
           <h2 id="category-progress-heading" className="text-sm font-semibold text-ink">
             {copy.categoryProgressHeading}
           </h2>
-          <div className="mt-5 grid gap-5 sm:grid-cols-2" role="list">
+          <div className="mt-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" role="list">
             {categoryProgress.map(({ categoryId, completed, total, percentage }) => {
               const Icon = CATEGORY_ICONS[categoryId];
               const categoryName = copy.categoryNames[categoryId];
 
               return (
-                <div key={categoryId} role="listitem">
-                  <div className="mb-2 flex items-center justify-between gap-3">
+                <div
+                  key={categoryId}
+                  role="listitem"
+                  className="flex items-center gap-4 rounded-2xl border border-border bg-background/60 p-3"
+                >
+                  <div
+                    className="relative flex h-20 w-20 shrink-0 items-center justify-center rounded-full"
+                    role="progressbar"
+                    aria-label={copy.categoryProgressLabel(
+                      categoryName,
+                      completed,
+                      total,
+                    )}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={percentage}
+                    style={{
+                      background: `conic-gradient(var(--sage-500) ${percentage}%, var(--sage-100) ${percentage}% 100%)`,
+                    }}
+                  >
+                    <span className="absolute inset-2 flex items-center justify-center rounded-full bg-card text-sm font-semibold text-ink">
+                      {percentage}%
+                    </span>
+                  </div>
+                  <div className="min-w-0">
                     <div className="flex min-w-0 items-center gap-2">
                       <span
                         className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${CATEGORY_STYLES[categoryId]}`}
@@ -303,26 +326,9 @@ export default function HabitTracker() {
                         {categoryName}
                       </span>
                     </div>
-                    <span className="shrink-0 text-xs font-medium text-muted">
+                    <p className="mt-2 text-xs font-medium text-muted">
                       {completed}/{total}
-                    </span>
-                  </div>
-                  <div
-                    className="h-2 overflow-hidden rounded-full bg-sage-100"
-                    role="progressbar"
-                    aria-label={copy.categoryProgressLabel(
-                      categoryName,
-                      completed,
-                      total,
-                    )}
-                    aria-valuemin={0}
-                    aria-valuemax={100}
-                    aria-valuenow={percentage}
-                  >
-                    <div
-                      className="h-full rounded-full bg-sage-500 transition-[width] duration-500 ease-out"
-                      style={{ width: `${percentage}%` }}
-                    />
+                    </p>
                   </div>
                 </div>
               );

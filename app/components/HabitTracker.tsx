@@ -13,6 +13,7 @@ import {
 import { LanguageSwitcher } from "@/app/components/LanguageSwitcher";
 import { ThemeToggle } from "@/app/components/ThemeToggle";
 import {
+  CATEGORY_IDS,
   isCategoryId,
   PRIMARY_CATEGORY_IDS,
   SECONDARY_CATEGORY_IDS,
@@ -137,6 +138,28 @@ export default function HabitTracker() {
     [habits, today],
   );
 
+  const categoryProgress = useMemo(
+    () =>
+      CATEGORY_IDS.map((categoryId) => {
+        const categoryHabits = habits.filter(
+          (habit) => habit.categoryId === categoryId,
+        );
+        const completed = categoryHabits.filter((habit) =>
+          habit.completedDates.includes(today),
+        ).length;
+
+        return {
+          categoryId,
+          completed,
+          total: categoryHabits.length,
+          percentage: categoryHabits.length
+            ? Math.round((completed / categoryHabits.length) * 100)
+            : 0,
+        };
+      }).filter((category) => category.total > 0),
+    [habits, today],
+  );
+
   const progress = habits.length
     ? Math.round((completedCount / habits.length) * 100)
     : 0;
@@ -252,6 +275,61 @@ export default function HabitTracker() {
           />
         </div>
       </section>
+
+      {categoryProgress.length > 0 && (
+        <section
+          className="mb-8 rounded-3xl border border-border bg-card/72 p-5 shadow-[0_16px_45px_rgba(72,83,72,0.07)] backdrop-blur sm:p-6"
+          aria-labelledby="category-progress-heading"
+        >
+          <h2 id="category-progress-heading" className="text-sm font-semibold text-ink">
+            {copy.categoryProgressHeading}
+          </h2>
+          <div className="mt-5 grid gap-5 sm:grid-cols-2" role="list">
+            {categoryProgress.map(({ categoryId, completed, total, percentage }) => {
+              const Icon = CATEGORY_ICONS[categoryId];
+              const categoryName = copy.categoryNames[categoryId];
+
+              return (
+                <div key={categoryId} role="listitem">
+                  <div className="mb-2 flex items-center justify-between gap-3">
+                    <div className="flex min-w-0 items-center gap-2">
+                      <span
+                        className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-lg ${CATEGORY_STYLES[categoryId]}`}
+                        aria-hidden="true"
+                      >
+                        <Icon size={14} strokeWidth={2} />
+                      </span>
+                      <span className="truncate text-sm font-medium text-ink">
+                        {categoryName}
+                      </span>
+                    </div>
+                    <span className="shrink-0 text-xs font-medium text-muted">
+                      {completed}/{total}
+                    </span>
+                  </div>
+                  <div
+                    className="h-2 overflow-hidden rounded-full bg-sage-100"
+                    role="progressbar"
+                    aria-label={copy.categoryProgressLabel(
+                      categoryName,
+                      completed,
+                      total,
+                    )}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-valuenow={percentage}
+                  >
+                    <div
+                      className="h-full rounded-full bg-sage-500 transition-[width] duration-500 ease-out"
+                      style={{ width: `${percentage}%` }}
+                    />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
       <div className="mb-5">
         <h2 className="text-2xl font-semibold tracking-tight text-ink">

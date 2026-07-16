@@ -13,6 +13,12 @@ export const TRANSLATIONS = {
     progressSummary: (completed: number, total: number) =>
       `${completed} of ${total} complete`,
     progressLabel: "Habits completed today",
+    categoryProgressHeading: "Progress by category",
+    categoryProgressLabel: (
+      category: string,
+      completed: number,
+      total: number,
+    ) => `${category}: ${completed} of ${total} complete`,
     categoriesHeading: "Your categories",
     categoriesDescription: "Add a habit and choose where it belongs.",
     addHabitLabel: "Add a new habit",
@@ -52,6 +58,12 @@ export const TRANSLATIONS = {
     progressSummary: (completed: number, total: number) =>
       `${completed} od ${total} završeno`,
     progressLabel: "Navike završene danas",
+    categoryProgressHeading: "Napredak po kategorijama",
+    categoryProgressLabel: (
+      category: string,
+      completed: number,
+      total: number,
+    ) => `${category}: ${completed} od ${total} završeno`,
     categoriesHeading: "Vaše kategorije",
     categoriesDescription: "Dodajte naviku i izaberite gde pripada.",
     addHabitLabel: "Dodajte novu naviku",

@@ -138,12 +138,7 @@ export default function HabitTracker() {
             {displayDate}
           </p>
         </div>
-        <div className="flex items-center gap-3">
-          <ThemeToggle />
-          <div className="hidden rounded-2xl border border-border bg-card/55 p-3 shadow-sm backdrop-blur sm:block">
-            <span className="block h-10 w-10 rounded-xl bg-[linear-gradient(145deg,var(--sage-100),var(--background))]" aria-hidden="true" />
-          </div>
-        </div>
+        <ThemeToggle />
       </header>
 
       <section

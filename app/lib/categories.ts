@@ -1,10 +1,17 @@
 export const CATEGORY_IDS = [
   "work",
+  "personal",
   "fitness",
   "cooking",
   "wellbeing",
   "learning",
-  "personal",
+] as const;
+
+export const PRIMARY_CATEGORY_IDS = ["work", "personal", "fitness"] as const;
+export const SECONDARY_CATEGORY_IDS = [
+  "cooking",
+  "wellbeing",
+  "learning",
 ] as const;
 
 export type CategoryId = (typeof CATEGORY_IDS)[number];

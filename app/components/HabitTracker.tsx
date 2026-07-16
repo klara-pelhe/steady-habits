@@ -13,8 +13,9 @@ import {
 import { LanguageSwitcher } from "@/app/components/LanguageSwitcher";
 import { ThemeToggle } from "@/app/components/ThemeToggle";
 import {
-  CATEGORY_IDS,
   isCategoryId,
+  PRIMARY_CATEGORY_IDS,
+  SECONDARY_CATEGORY_IDS,
   type CategoryId,
 } from "@/app/lib/categories";
 import { TRANSLATIONS, type Language } from "@/app/lib/translations";
@@ -49,13 +50,6 @@ const CATEGORY_STYLES: Record<CategoryId, string> = {
   learning: "bg-violet-100 text-violet-700 dark:bg-violet-950 dark:text-violet-300",
   personal: "bg-sage-100 text-sage-700 dark:bg-sage-900 dark:text-sage-300",
 };
-
-function createEmptyDrafts(): Record<CategoryId, string> {
-  return Object.fromEntries(CATEGORY_IDS.map((id) => [id, ""])) as Record<
-    CategoryId,
-    string
-  >;
-}
 
 function getLocalDateKey(date = new Date()) {
   const year = date.getFullYear();
@@ -113,8 +107,10 @@ function readSavedLanguage(): Language {
 export default function HabitTracker() {
   const [habits, setHabits] = useState<Habit[]>([]);
   const [language, setLanguage] = useState<Language>("en");
-  const [drafts, setDrafts] = useState(createEmptyDrafts);
-  const [errorCategory, setErrorCategory] = useState<CategoryId | null>(null);
+  const [newHabit, setNewHabit] = useState("");
+  const [selectedCategory, setSelectedCategory] =
+    useState<CategoryId>("personal");
+  const [hasError, setHasError] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const today = getLocalDateKey();
   const copy = TRANSLATIONS[language];
@@ -141,49 +137,30 @@ export default function HabitTracker() {
     [habits, today],
   );
 
-  const habitsByCategory = useMemo(
-    () =>
-      Object.fromEntries(
-        CATEGORY_IDS.map((categoryId) => [
-          categoryId,
-          habits.filter((habit) => habit.categoryId === categoryId),
-        ]),
-      ) as Record<CategoryId, Habit[]>,
-    [habits],
-  );
-
   const progress = habits.length
     ? Math.round((completedCount / habits.length) * 100)
     : 0;
 
-  function addHabit(
-    event: FormEvent<HTMLFormElement>,
-    categoryId: CategoryId,
-  ) {
+  function addHabit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const name = drafts[categoryId].trim();
+    const name = newHabit.trim();
 
     if (!name) {
-      setErrorCategory(categoryId);
+      setHasError(true);
       return;
     }
 
     const habit: Habit = {
       id: crypto.randomUUID(),
       name,
-      categoryId,
+      categoryId: selectedCategory,
       completedDates: [],
       createdAt: new Date().toISOString(),
     };
 
     setHabits((current) => [...current, habit]);
-    setDrafts((current) => ({ ...current, [categoryId]: "" }));
-    setErrorCategory(null);
-  }
-
-  function updateDraft(categoryId: CategoryId, value: string) {
-    setDrafts((current) => ({ ...current, [categoryId]: value }));
-    if (errorCategory === categoryId) setErrorCategory(null);
+    setNewHabit("");
+    setHasError(false);
   }
 
   function toggleHabit(id: string) {
@@ -216,7 +193,7 @@ export default function HabitTracker() {
   ).format(new Date());
 
   return (
-    <div className="mx-auto w-full max-w-5xl">
+    <div className="mx-auto w-full max-w-3xl">
       <header className="mb-10 flex flex-col items-start justify-between gap-5 sm:flex-row sm:gap-6">
         <div>
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-sage-200 bg-card/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-sage-700 shadow-sm">
@@ -290,138 +267,174 @@ export default function HabitTracker() {
           {copy.loading}
         </div>
       ) : (
-        <div className="grid items-start gap-5 md:grid-cols-2">
-          {CATEGORY_IDS.map((categoryId) => {
-            const categoryHabits = habitsByCategory[categoryId];
-            const categoryName = copy.categoryNames[categoryId];
-            const Icon = CATEGORY_ICONS[categoryId];
-            const inputId = `habit-name-${categoryId}`;
-            const errorId = `habit-error-${categoryId}`;
-            const hasError = errorCategory === categoryId;
+        <div className="space-y-5">
+          <section className="rounded-3xl border border-border bg-card/72 p-5 shadow-[0_16px_45px_rgba(72,83,72,0.07)] backdrop-blur sm:p-6">
+            <form onSubmit={addHabit} noValidate>
+              <label htmlFor="habit-name" className="text-sm font-semibold text-ink">
+                {copy.addHabitLabel}
+              </label>
+              <div className="mt-3 flex flex-col gap-3 sm:flex-row">
+                <input
+                  id="habit-name"
+                  value={newHabit}
+                  onChange={(event) => {
+                    setNewHabit(event.target.value);
+                    if (hasError) setHasError(false);
+                  }}
+                  maxLength={MAX_HABIT_LENGTH}
+                  placeholder={copy.habitPlaceholder}
+                  aria-describedby={hasError ? "habit-error" : undefined}
+                  aria-invalid={hasError}
+                  className="min-h-12 min-w-0 flex-1 rounded-xl border border-input bg-background px-4 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus:border-sage-500 focus:ring-4 focus:ring-sage-100"
+                />
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="min-h-12 rounded-xl px-6 font-semibold shadow-sm"
+                >
+                  {copy.addHabit}
+                </Button>
+              </div>
+              {hasError && (
+                <p id="habit-error" role="alert" className="mt-2 text-sm font-medium text-rose-700">
+                  {copy.validation}
+                </p>
+              )}
 
-            return (
-              <section
-                key={categoryId}
-                className="rounded-3xl border border-border bg-card/72 p-5 shadow-[0_16px_45px_rgba(72,83,72,0.07)] backdrop-blur sm:p-6"
-                aria-labelledby={`category-${categoryId}`}
-              >
-                <div className="flex items-center justify-between gap-4">
-                  <div className="flex items-center gap-3">
-                    <span
-                      className={`flex h-10 w-10 items-center justify-center rounded-2xl ${CATEGORY_STYLES[categoryId]}`}
-                      aria-hidden="true"
-                    >
-                      <Icon size={19} strokeWidth={2} />
-                    </span>
-                    <div>
-                      <h3 id={`category-${categoryId}`} className="font-semibold text-ink">
-                        {categoryName}
-                      </h3>
-                      <p className="text-xs text-muted">
-                        {copy.habitCount(categoryHabits.length)}
-                      </p>
-                    </div>
-                  </div>
+              <fieldset className="mt-6">
+                <legend className="text-sm font-semibold text-ink">
+                  {copy.categoryLabel}
+                </legend>
+                <p className="mb-2 mt-3 text-xs font-medium uppercase tracking-[0.12em] text-muted">
+                  {copy.mainCategories}
+                </p>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+                  {PRIMARY_CATEGORY_IDS.map((categoryId) => {
+                    const Icon = CATEGORY_ICONS[categoryId];
+                    const isSelected = selectedCategory === categoryId;
+
+                    return (
+                      <button
+                        key={categoryId}
+                        type="button"
+                        onClick={() => setSelectedCategory(categoryId)}
+                        aria-pressed={isSelected}
+                        className={`flex min-h-12 items-center gap-3 rounded-xl border px-3 text-left text-sm font-semibold outline-none transition focus-visible:ring-4 focus-visible:ring-sage-100 ${
+                          isSelected
+                            ? "border-sage-500 bg-sage-50 text-ink shadow-sm"
+                            : "border-border bg-background text-muted hover:border-sage-300 hover:text-ink"
+                        }`}
+                      >
+                        <span
+                          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${CATEGORY_STYLES[categoryId]}`}
+                          aria-hidden="true"
+                        >
+                          <Icon size={16} strokeWidth={2} />
+                        </span>
+                        {copy.categoryNames[categoryId]}
+                      </button>
+                    );
+                  })}
                 </div>
 
-                <div className="my-5 h-px bg-sage-100" />
+                <p className="mb-2 mt-4 text-xs font-medium uppercase tracking-[0.12em] text-muted">
+                  {copy.moreCategories}
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  {SECONDARY_CATEGORY_IDS.map((categoryId) => {
+                    const Icon = CATEGORY_ICONS[categoryId];
+                    const isSelected = selectedCategory === categoryId;
 
-                {categoryHabits.length === 0 ? (
-                  <p className="mb-4 rounded-2xl border border-dashed border-sage-200 bg-sage-50/40 px-4 py-5 text-center text-sm text-muted">
-                    {copy.emptyCategory}
-                  </p>
-                ) : (
-                  <div
-                    aria-label={copy.habitsLabel(categoryName)}
-                    className="mb-4 space-y-2"
-                  >
-                    {categoryHabits.map((habit) => {
-                      const isComplete = habit.completedDates.includes(today);
-                      const checkboxId = `habit-${habit.id}`;
+                    return (
+                      <button
+                        key={categoryId}
+                        type="button"
+                        onClick={() => setSelectedCategory(categoryId)}
+                        aria-pressed={isSelected}
+                        className={`inline-flex min-h-10 items-center gap-2 rounded-full border px-3 text-sm font-medium outline-none transition focus-visible:ring-4 focus-visible:ring-sage-100 ${
+                          isSelected
+                            ? "border-sage-500 bg-sage-50 text-ink"
+                            : "border-border bg-background text-muted hover:border-sage-300 hover:text-ink"
+                        }`}
+                      >
+                        <Icon size={15} strokeWidth={2} aria-hidden="true" />
+                        {copy.categoryNames[categoryId]}
+                      </button>
+                    );
+                  })}
+                </div>
+              </fieldset>
+            </form>
+          </section>
 
-                      return (
-                        <div
-                          key={habit.id}
-                          className={`group flex items-center gap-1 rounded-2xl border px-3 py-1.5 transition ${
+          <section
+            className="rounded-3xl border border-border bg-card/72 p-5 shadow-[0_16px_45px_rgba(72,83,72,0.07)] backdrop-blur sm:p-6"
+            aria-label={copy.categoriesHeading}
+          >
+            {habits.length === 0 ? (
+              <p className="rounded-2xl border border-dashed border-sage-200 bg-sage-50/40 px-4 py-8 text-center text-sm text-muted">
+                {copy.emptyCategory}
+              </p>
+            ) : (
+              <div className="space-y-2" aria-label={copy.habitsLabel(copy.categoriesHeading)}>
+                {habits.map((habit) => {
+                  const isComplete = habit.completedDates.includes(today);
+                  const checkboxId = `habit-${habit.id}`;
+                  const Icon = CATEGORY_ICONS[habit.categoryId];
+
+                  return (
+                    <div
+                      key={habit.id}
+                      className={`group flex items-center gap-1 rounded-2xl border px-3 py-1.5 transition ${
+                        isComplete
+                          ? "border-sage-200 bg-sage-50/80"
+                          : "border-border bg-card hover:border-sage-300 hover:shadow-sm"
+                      }`}
+                    >
+                      <label
+                        htmlFor={checkboxId}
+                        className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2"
+                      >
+                        <input
+                          id={checkboxId}
+                          type="checkbox"
+                          checked={isComplete}
+                          onChange={() => toggleHabit(habit.id)}
+                          className="peer sr-only"
+                        />
+                        <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-input bg-background text-xs text-transparent transition group-hover:border-sage-400 peer-checked:border-sage-600 peer-checked:bg-sage-600 peer-checked:text-background peer-focus-visible:ring-4 peer-focus-visible:ring-sage-200">
+                          ✓
+                        </span>
+                        <span
+                          className={`min-w-0 flex-1 text-sm font-medium transition ${
                             isComplete
-                              ? "border-sage-200 bg-sage-50/80"
-                              : "border-border bg-card hover:border-sage-300 hover:shadow-sm"
+                              ? "text-muted line-through decoration-sage-400"
+                              : "text-ink"
                           }`}
                         >
-                          <label
-                            htmlFor={checkboxId}
-                            className="flex min-w-0 flex-1 cursor-pointer items-center gap-3 py-2"
-                          >
-                            <input
-                              id={checkboxId}
-                              type="checkbox"
-                              checked={isComplete}
-                              onChange={() => toggleHabit(habit.id)}
-                              className="peer sr-only"
-                            />
-                            <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2 border-input bg-background text-xs text-transparent transition group-hover:border-sage-400 peer-checked:border-sage-600 peer-checked:bg-sage-600 peer-checked:text-background peer-focus-visible:ring-4 peer-focus-visible:ring-sage-200">
-                              ✓
-                            </span>
-                            <span
-                              className={`min-w-0 flex-1 text-sm font-medium transition ${
-                                isComplete
-                                  ? "text-muted line-through decoration-sage-400"
-                                  : "text-ink"
-                              }`}
-                            >
-                              {habit.name}
-                            </span>
-                            <span className="text-[11px] font-medium text-muted">
-                              {isComplete ? copy.done : copy.today}
-                            </span>
-                          </label>
-                          <Button
-                            type="button"
-                            variant="ghost"
-                            size="icon-sm"
-                            onClick={() => deleteHabit(habit.id)}
-                            aria-label={copy.deleteHabit(habit.name)}
-                            className="shrink-0 rounded-full text-base text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                          >
-                            <span aria-hidden="true">×</span>
-                          </Button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <form onSubmit={(event) => addHabit(event, categoryId)} noValidate>
-                  <label htmlFor={inputId} className="sr-only">
-                    {copy.addHabitTo(categoryName)}
-                  </label>
-                  <div className="flex gap-2">
-                    <input
-                      id={inputId}
-                      value={drafts[categoryId]}
-                      onChange={(event) => updateDraft(categoryId, event.target.value)}
-                      maxLength={MAX_HABIT_LENGTH}
-                      placeholder={copy.habitPlaceholder}
-                      aria-describedby={hasError ? errorId : undefined}
-                      aria-invalid={hasError}
-                      className="min-h-11 min-w-0 flex-1 rounded-xl border border-input bg-background px-3 text-sm text-foreground outline-none transition placeholder:text-muted-foreground focus:border-sage-500 focus:ring-4 focus:ring-sage-100"
-                    />
-                    <Button
-                      type="submit"
-                      className="min-h-11 rounded-xl px-4 font-semibold shadow-sm"
-                    >
-                      {copy.addHabit}
-                    </Button>
-                  </div>
-                  {hasError && (
-                    <p id={errorId} role="alert" className="mt-2 text-sm font-medium text-rose-700">
-                      {copy.validation}
-                    </p>
-                  )}
-                </form>
-              </section>
-            );
-          })}
+                          {habit.name}
+                        </span>
+                        <span className={`hidden items-center gap-1 rounded-full px-2 py-1 text-[11px] font-medium sm:inline-flex ${CATEGORY_STYLES[habit.categoryId]}`}>
+                          <Icon size={12} strokeWidth={2} aria-hidden="true" />
+                          {copy.categoryNames[habit.categoryId]}
+                        </span>
+                      </label>
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon-sm"
+                        onClick={() => deleteHabit(habit.id)}
+                        aria-label={copy.deleteHabit(habit.name)}
+                        className="shrink-0 rounded-full text-base text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                      >
+                        <span aria-hidden="true">×</span>
+                      </Button>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
         </div>
       )}
 

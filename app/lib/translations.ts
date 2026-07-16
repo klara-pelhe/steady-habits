@@ -1,0 +1,58 @@
+export type Language = "en" | "sr";
+
+export const TRANSLATIONS = {
+  en: {
+    languageLabel: "Choose language",
+    englishLabel: "English",
+    serbianLabel: "Serbian",
+    toggleTheme: "Toggle light and dark theme",
+    dailyRhythm: "Daily rhythm",
+    title: "Steady habits",
+    progressHeading: "Today's progress",
+    freshStart: "A fresh start",
+    progressSummary: (completed: number, total: number) =>
+      `${completed} of ${total} complete`,
+    progressLabel: "Habits completed today",
+    addHabitLabel: "Add a new habit",
+    habitPlaceholder: "e.g. Walk for 20 minutes",
+    addHabit: "Add habit",
+    validation: "Give your habit a short name first.",
+    hint: "Keep it small enough to repeat every day.",
+    loading: "Loading your habits…",
+    emptyTitle: "Your list is ready when you are",
+    emptyDescription:
+      "Add one gentle habit above. You can check it off today and it will still be here when you return.",
+    habitsLabel: "Today's habits",
+    done: "Done",
+    today: "Today",
+    deleteHabit: (name: string) => `Delete ${name}`,
+    footer: "Saved privately in this browser · No account needed",
+  },
+  sr: {
+    languageLabel: "Izaberite jezik",
+    englishLabel: "Engleski",
+    serbianLabel: "Srpski",
+    toggleTheme: "Promenite svetlu ili tamnu temu",
+    dailyRhythm: "Dnevni ritam",
+    title: "Stalne navike",
+    progressHeading: "Današnji napredak",
+    freshStart: "Novi početak",
+    progressSummary: (completed: number, total: number) =>
+      `${completed} od ${total} završeno`,
+    progressLabel: "Navike završene danas",
+    addHabitLabel: "Dodajte novu naviku",
+    habitPlaceholder: "npr. Šetnja od 20 minuta",
+    addHabit: "Dodaj naviku",
+    validation: "Prvo unesite kratak naziv navike.",
+    hint: "Neka bude dovoljno jednostavna da je ponavljate svakog dana.",
+    loading: "Učitavanje navika…",
+    emptyTitle: "Vaša lista je spremna kada i vi",
+    emptyDescription:
+      "Dodajte jednu jednostavnu naviku iznad. Možete je označiti danas i biće ovde kada se vratite.",
+    habitsLabel: "Današnje navike",
+    done: "Završeno",
+    today: "Danas",
+    deleteHabit: (name: string) => `Obriši ${name}`,
+    footer: "Sačuvano privatno u ovom pregledaču · Nalog nije potreban",
+  },
+} as const;

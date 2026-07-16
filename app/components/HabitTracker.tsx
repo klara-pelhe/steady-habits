@@ -1,7 +1,9 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { LanguageSwitcher } from "@/app/components/LanguageSwitcher";
 import { ThemeToggle } from "@/app/components/ThemeToggle";
+import { TRANSLATIONS, type Language } from "@/app/lib/translations";
 import { Button } from "@/components/ui/button";
 
 export interface Habit {
@@ -12,6 +14,7 @@ export interface Habit {
 }
 
 const STORAGE_KEY = "steady-habits:v1";
+const LANGUAGE_STORAGE_KEY = "steady-habits:language:v1";
 const MAX_HABIT_LENGTH = 60;
 
 function getLocalDateKey(date = new Date()) {
@@ -46,16 +49,24 @@ function readSavedHabits(): Habit[] {
   }
 }
 
+function readSavedLanguage(): Language {
+  const saved = window.localStorage.getItem(LANGUAGE_STORAGE_KEY);
+  return saved === "sr" ? "sr" : "en";
+}
+
 export default function HabitTracker() {
   const [habits, setHabits] = useState<Habit[]>([]);
+  const [language, setLanguage] = useState<Language>("en");
   const [newHabit, setNewHabit] = useState("");
-  const [error, setError] = useState("");
+  const [hasError, setHasError] = useState(false);
   const [isHydrated, setIsHydrated] = useState(false);
   const today = getLocalDateKey();
+  const copy = TRANSLATIONS[language];
 
   useEffect(() => {
     const frame = window.requestAnimationFrame(() => {
       setHabits(readSavedHabits());
+      setLanguage(readSavedLanguage());
       setIsHydrated(true);
     });
 
@@ -65,7 +76,9 @@ export default function HabitTracker() {
   useEffect(() => {
     if (!isHydrated) return;
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(habits));
-  }, [habits, isHydrated]);
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+    document.documentElement.lang = language === "sr" ? "sr-Latn" : "en";
+  }, [habits, isHydrated, language]);
 
   const completedCount = useMemo(
     () => habits.filter((habit) => habit.completedDates.includes(today)).length,
@@ -81,7 +94,7 @@ export default function HabitTracker() {
     const name = newHabit.trim();
 
     if (!name) {
-      setError("Give your habit a short name first.");
+      setHasError(true);
       return;
     }
 
@@ -94,7 +107,7 @@ export default function HabitTracker() {
 
     setHabits((current) => [...current, habit]);
     setNewHabit("");
-    setError("");
+    setHasError(false);
   }
 
   function toggleHabit(id: string) {
@@ -117,28 +130,40 @@ export default function HabitTracker() {
     setHabits((current) => current.filter((habit) => habit.id !== id));
   }
 
-  const displayDate = new Intl.DateTimeFormat(undefined, {
-    weekday: "long",
-    month: "long",
-    day: "numeric",
-  }).format(new Date());
+  const displayDate = new Intl.DateTimeFormat(
+    language === "sr" ? "sr-Latn-RS" : "en-US",
+    {
+      weekday: "long",
+      month: "long",
+      day: "numeric",
+    },
+  ).format(new Date());
 
   return (
     <div className="mx-auto w-full max-w-3xl">
-      <header className="mb-10 flex items-start justify-between gap-6">
+      <header className="mb-10 flex flex-col items-start justify-between gap-5 sm:flex-row sm:gap-6">
         <div>
           <div className="mb-4 inline-flex items-center gap-2 rounded-full border border-sage-200 bg-card/70 px-3 py-1 text-xs font-semibold uppercase tracking-[0.16em] text-sage-700 shadow-sm">
             <span className="h-2 w-2 rounded-full bg-sage-500" aria-hidden="true" />
-            Daily rhythm
+            {copy.dailyRhythm}
           </div>
           <h1 className="text-4xl font-semibold tracking-[-0.04em] text-ink sm:text-5xl">
-            Steady habits
+            {copy.title}
           </h1>
           <p suppressHydrationWarning className="mt-3 text-base text-muted sm:text-lg">
             {displayDate}
           </p>
         </div>
-        <ThemeToggle />
+        <div className="flex items-center gap-2 self-end sm:self-auto">
+          <LanguageSwitcher
+            language={language}
+            label={copy.languageLabel}
+            englishLabel={copy.englishLabel}
+            serbianLabel={copy.serbianLabel}
+            onLanguageChange={setLanguage}
+          />
+          <ThemeToggle label={copy.toggleTheme} />
+        </div>
       </header>
 
       <section
@@ -148,12 +173,12 @@ export default function HabitTracker() {
         <div className="flex items-end justify-between gap-4">
           <div>
             <p id="progress-heading" className="text-sm font-medium text-muted">
-              Today&apos;s progress
+              {copy.progressHeading}
             </p>
             <p className="mt-1 text-2xl font-semibold tracking-tight text-ink">
               {habits.length === 0
-                ? "A fresh start"
-                : `${completedCount} of ${habits.length} complete`}
+                ? copy.freshStart
+                : copy.progressSummary(completedCount, habits.length)}
             </p>
           </div>
           <span className="text-2xl font-semibold text-sage-700" aria-hidden="true">
@@ -163,7 +188,7 @@ export default function HabitTracker() {
         <div
           className="mt-5 h-2.5 overflow-hidden rounded-full bg-sage-100"
           role="progressbar"
-          aria-label="Habits completed today"
+          aria-label={copy.progressLabel}
           aria-valuemin={0}
           aria-valuemax={100}
           aria-valuenow={progress}
@@ -178,7 +203,7 @@ export default function HabitTracker() {
       <section className="rounded-3xl border border-border bg-card/72 p-5 shadow-[0_20px_60px_rgba(72,83,72,0.08)] backdrop-blur sm:p-7">
         <form onSubmit={addHabit} noValidate>
           <label htmlFor="habit-name" className="text-sm font-semibold text-ink">
-            Add a new habit
+            {copy.addHabitLabel}
           </label>
           <div className="mt-3 flex flex-col gap-3 sm:flex-row">
             <input
@@ -186,12 +211,12 @@ export default function HabitTracker() {
               value={newHabit}
               onChange={(event) => {
                 setNewHabit(event.target.value);
-                if (error) setError("");
+                if (hasError) setHasError(false);
               }}
               maxLength={MAX_HABIT_LENGTH}
-              placeholder="e.g. Walk for 20 minutes"
-              aria-describedby={error ? "habit-error" : "habit-hint"}
-              aria-invalid={Boolean(error)}
+              placeholder={copy.habitPlaceholder}
+              aria-describedby={hasError ? "habit-error" : "habit-hint"}
+              aria-invalid={hasError}
               className="min-h-12 flex-1 rounded-xl border border-input bg-background px-4 text-base text-foreground outline-none transition placeholder:text-muted-foreground focus:border-sage-500 focus:ring-4 focus:ring-sage-100"
             />
             <Button
@@ -199,16 +224,16 @@ export default function HabitTracker() {
               size="lg"
               className="min-h-12 rounded-xl px-6 font-semibold shadow-sm transition hover:-translate-y-0.5 active:translate-y-0"
             >
-              Add habit
+              {copy.addHabit}
             </Button>
           </div>
-          {error ? (
+          {hasError ? (
             <p id="habit-error" role="alert" className="mt-2 text-sm font-medium text-rose-700">
-              {error}
+              {copy.validation}
             </p>
           ) : (
             <p id="habit-hint" className="mt-2 text-sm text-muted">
-              Keep it small enough to repeat every day.
+              {copy.hint}
             </p>
           )}
         </form>
@@ -217,20 +242,20 @@ export default function HabitTracker() {
 
         {!isHydrated ? (
           <p className="py-8 text-center text-sm text-muted" aria-live="polite">
-            Loading your habits…
+            {copy.loading}
           </p>
         ) : habits.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-sage-200 bg-sage-50/60 px-6 py-10 text-center">
             <div className="mx-auto mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-card text-xl shadow-sm" aria-hidden="true">
               ·
             </div>
-            <h2 className="font-semibold text-ink">Your list is ready when you are</h2>
+            <h2 className="font-semibold text-ink">{copy.emptyTitle}</h2>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-6 text-muted">
-              Add one gentle habit above. You can check it off today and it will still be here when you return.
+              {copy.emptyDescription}
             </p>
           </div>
         ) : (
-          <div aria-label="Today&apos;s habits" className="space-y-3">
+          <div aria-label={copy.habitsLabel} className="space-y-3">
             {habits.map((habit) => {
               const isComplete = habit.completedDates.includes(today);
               const checkboxId = `habit-${habit.id}`;
@@ -265,7 +290,7 @@ export default function HabitTracker() {
                       {habit.name}
                     </span>
                     <span className="text-xs font-medium text-muted">
-                      {isComplete ? "Done" : "Today"}
+                      {isComplete ? copy.done : copy.today}
                     </span>
                   </label>
                   <Button
@@ -273,7 +298,7 @@ export default function HabitTracker() {
                     variant="ghost"
                     size="icon-lg"
                     onClick={() => deleteHabit(habit.id)}
-                    aria-label={`Delete ${habit.name}`}
+                    aria-label={copy.deleteHabit(habit.name)}
                     className="shrink-0 rounded-full text-lg text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
                   >
                     <span aria-hidden="true">×</span>
@@ -286,7 +311,7 @@ export default function HabitTracker() {
       </section>
 
       <footer className="px-4 py-7 text-center text-xs leading-5 text-muted">
-        Saved privately in this browser · No account needed
+        {copy.footer}
       </footer>
     </div>
   );

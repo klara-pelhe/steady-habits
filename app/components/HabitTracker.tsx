@@ -111,6 +111,10 @@ export default function HabitTracker() {
     );
   }
 
+  function deleteHabit(id: string) {
+    setHabits((current) => current.filter((habit) => habit.id !== id));
+  }
+
   const displayDate = new Intl.DateTimeFormat(undefined, {
     weekday: "long",
     month: "long",
@@ -226,35 +230,50 @@ export default function HabitTracker() {
           <div aria-label="Today&apos;s habits" className="space-y-3">
             {habits.map((habit) => {
               const isComplete = habit.completedDates.includes(today);
+              const checkboxId = `habit-${habit.id}`;
               return (
-                <label
+                <div
                   key={habit.id}
-                  className={`group flex cursor-pointer items-center gap-4 rounded-2xl border px-4 py-4 transition sm:px-5 ${
+                  className={`group flex items-center gap-2 rounded-2xl border px-4 py-2 transition sm:px-5 ${
                     isComplete
                       ? "border-sage-200 bg-sage-50/80"
                       : "border-stone-200 bg-white hover:border-sage-300 hover:shadow-sm"
                   }`}
                 >
-                  <input
-                    type="checkbox"
-                    checked={isComplete}
-                    onChange={() => toggleHabit(habit.id)}
-                    className="peer sr-only"
-                  />
-                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-stone-300 bg-white text-sm text-transparent transition group-hover:border-sage-400 peer-checked:border-sage-600 peer-checked:bg-sage-600 peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-sage-200">
-                    ✓
-                  </span>
-                  <span
-                    className={`min-w-0 flex-1 text-base font-medium transition ${
-                      isComplete ? "text-muted line-through decoration-sage-400" : "text-ink"
-                    }`}
+                  <label
+                    htmlFor={checkboxId}
+                    className="flex min-w-0 flex-1 cursor-pointer items-center gap-4 py-2"
                   >
-                    {habit.name}
-                  </span>
-                  <span className="text-xs font-medium text-muted">
-                    {isComplete ? "Done" : "Today"}
-                  </span>
-                </label>
+                    <input
+                      id={checkboxId}
+                      type="checkbox"
+                      checked={isComplete}
+                      onChange={() => toggleHabit(habit.id)}
+                      className="peer sr-only"
+                    />
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-stone-300 bg-white text-sm text-transparent transition group-hover:border-sage-400 peer-checked:border-sage-600 peer-checked:bg-sage-600 peer-checked:text-white peer-focus-visible:ring-4 peer-focus-visible:ring-sage-200">
+                      ✓
+                    </span>
+                    <span
+                      className={`min-w-0 flex-1 text-base font-medium transition ${
+                        isComplete ? "text-muted line-through decoration-sage-400" : "text-ink"
+                      }`}
+                    >
+                      {habit.name}
+                    </span>
+                    <span className="text-xs font-medium text-muted">
+                      {isComplete ? "Done" : "Today"}
+                    </span>
+                  </label>
+                  <button
+                    type="button"
+                    onClick={() => deleteHabit(habit.id)}
+                    aria-label={`Delete ${habit.name}`}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg text-stone-400 transition hover:bg-rose-50 hover:text-rose-700 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-rose-100"
+                  >
+                    <span aria-hidden="true">×</span>
+                  </button>
+                </div>
               );
             })}
           </div>
